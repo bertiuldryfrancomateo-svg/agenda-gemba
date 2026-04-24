@@ -1,0 +1,1669 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agenda Pro · Grupo Gemba</title>
+
+<!-- FullCalendar -->
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@fullcalendar/interaction@6.1.11/index.global.min.js"></script>
+
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<!-- Firebase -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getFirestore, collection, addDoc, getDocs, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  // ═══════════════════════════════════════════════════
+  // 🔥 CONFIGURACIÓN FIREBASE — REEMPLAZÁ ESTOS VALORES
+  // ═══════════════════════════════════════════════════
+  const firebaseConfig = {
+    apiKey: "AIzaSyDpHtE2_iwCgxufSRLNOj079ys4QckzV-E",
+    authDomain: "agenda-lean-ai-systems.firebaseapp.com",
+    projectId: "agenda-lean-ai-systems",
+    storageBucket: "agenda-lean-ai-systems.firebasestorage.app",
+    messagingSenderId: "812270946859",
+    appId: "1:812270946859:web:3e91e5e114cd534eff786e"
+  };
+  // ═══════════════════════════════════════════════════
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const colRef = collection(db, "eventos");
+
+  window._db = db;
+  window._colRef = colRef;
+  window._fbOps = { addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy };
+  window._fbReady = true;
+  window.dispatchEvent(new Event("firebase-ready"));
+</script>
+
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #13161e;
+    --surface2: #1a1e28;
+    --surface3: #222636;
+    --border: #2a2f40;
+    --border2: #363c52;
+    --accent: #4f8eff;
+    --accent2: #7b5ea7;
+    --accent-glow: rgba(79,142,255,0.18);
+    --text: #e8eaf2;
+    --text2: #9499b0;
+    --text3: #5a5f78;
+    --danger: #e05c6e;
+    --success: #3ecf8e;
+    --warning: #f5a623;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.4);
+    --shadow-lg: 0 12px 48px rgba(0,0,0,0.6);
+    --font-head: 'Syne', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --sidebar-w: 260px;
+    --header-h: 64px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 14px;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── HEADER ── */
+  .app-header {
+    height: var(--header-h);
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 20px;
+    gap: 16px;
+    flex-shrink: 0;
+    z-index: 100;
+    position: relative;
+  }
+
+  .logo {
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 18px;
+    letter-spacing: -0.5px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .logo-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 12px var(--accent);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(0.85); }
+  }
+
+  .header-spacer { flex: 1; }
+
+  .search-wrap {
+    position: relative;
+    width: 220px;
+  }
+
+  .search-wrap input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 13px;
+    padding: 8px 12px 8px 34px;
+    outline: none;
+    transition: border-color .2s;
+  }
+
+  .search-wrap input:focus { border-color: var(--accent); }
+  .search-wrap input::placeholder { color: var(--text3); }
+
+  .search-icon {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text3);
+    font-size: 14px;
+    pointer-events: none;
+  }
+
+  .btn-new {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-head);
+    font-weight: 600;
+    font-size: 13px;
+    padding: 9px 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: background .2s, transform .1s, box-shadow .2s;
+    box-shadow: 0 2px 12px rgba(79,142,255,0.35);
+    white-space: nowrap;
+  }
+
+  .btn-new:hover {
+    background: #6fa3ff;
+    box-shadow: 0 4px 20px rgba(79,142,255,0.5);
+    transform: translateY(-1px);
+  }
+
+  .btn-new:active { transform: translateY(0); }
+
+  .menu-toggle {
+    display: none;
+    background: none;
+    border: none;
+    color: var(--text);
+    font-size: 20px;
+    cursor: pointer;
+    padding: 4px;
+  }
+
+  /* ── LAYOUT ── */
+  .app-body {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: var(--sidebar-w);
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    transition: transform .3s ease;
+  }
+
+  .sidebar-section {
+    padding: 20px 16px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sidebar-label {
+    font-family: var(--font-head);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 12px;
+  }
+
+  /* Mini calendar */
+  #mini-cal {
+    width: 100%;
+  }
+
+  .mini-cal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .mini-cal-nav {
+    background: none;
+    border: none;
+    color: var(--text2);
+    cursor: pointer;
+    font-size: 16px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    transition: color .2s, background .2s;
+  }
+
+  .mini-cal-nav:hover { color: var(--text); background: var(--surface3); }
+
+  .mini-cal-month {
+    font-family: var(--font-head);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .mini-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+    text-align: center;
+  }
+
+  .mini-grid .day-name {
+    font-size: 10px;
+    color: var(--text3);
+    padding: 4px 0;
+    font-weight: 600;
+  }
+
+  .mini-grid .day-num {
+    font-size: 12px;
+    padding: 5px 2px;
+    border-radius: 6px;
+    cursor: pointer;
+    color: var(--text2);
+    transition: background .15s, color .15s;
+    line-height: 1;
+  }
+
+  .mini-grid .day-num:hover { background: var(--surface3); color: var(--text); }
+  .mini-grid .day-num.today { background: var(--accent); color: #fff; font-weight: 600; }
+  .mini-grid .day-num.other-month { color: var(--text3); }
+  .mini-grid .day-num.has-events::after {
+    content: '';
+    display: block;
+    width: 4px;
+    height: 4px;
+    background: var(--accent);
+    border-radius: 50%;
+    margin: 2px auto 0;
+  }
+
+  /* Filters */
+  .filter-group { margin-bottom: 16px; }
+
+  .filter-title {
+    font-size: 11px;
+    color: var(--text3);
+    font-weight: 500;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+
+  .filter-select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 12px;
+    padding: 7px 10px;
+    outline: none;
+    cursor: pointer;
+    transition: border-color .2s;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%235a5f78' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    padding-right: 28px;
+  }
+
+  .filter-select:focus { border-color: var(--accent); }
+
+  .btn-clear-filters {
+    width: 100%;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text2);
+    font-family: var(--font-body);
+    font-size: 12px;
+    padding: 7px;
+    cursor: pointer;
+    transition: all .2s;
+    margin-top: 4px;
+  }
+
+  .btn-clear-filters:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Legend */
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+
+  .legend-label { font-size: 12px; color: var(--text2); }
+
+  /* Stats */
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .stat-row:last-child { border-bottom: none; }
+
+  .stat-label { font-size: 12px; color: var(--text2); }
+
+  .stat-val {
+    font-family: var(--font-head);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  /* ── MAIN CALENDAR ── */
+  .cal-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg);
+    padding: 0;
+  }
+
+  .cal-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+
+  .cal-nav-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: var(--radius-sm);
+    padding: 7px 12px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all .2s;
+    line-height: 1;
+  }
+
+  .cal-nav-btn:hover { background: var(--surface3); border-color: var(--border2); }
+
+  .cal-title {
+    font-family: var(--font-head);
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    min-width: 180px;
+  }
+
+  .cal-toolbar-spacer { flex: 1; }
+
+  .view-switcher {
+    display: flex;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+  }
+
+  .view-btn {
+    background: none;
+    border: none;
+    color: var(--text2);
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 7px 14px;
+    cursor: pointer;
+    transition: all .2s;
+    border-right: 1px solid var(--border);
+  }
+
+  .view-btn:last-child { border-right: none; }
+  .view-btn:hover { color: var(--text); }
+
+  .view-btn.active {
+    background: var(--accent);
+    color: #fff;
+    font-weight: 600;
+  }
+
+  .btn-today {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: var(--radius-sm);
+    padding: 7px 14px;
+    cursor: pointer;
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 500;
+    transition: all .2s;
+  }
+
+  .btn-today:hover { border-color: var(--accent); color: var(--accent); }
+
+  #fc-container {
+    flex: 1;
+    overflow: hidden;
+    padding: 16px 20px 20px;
+  }
+
+  /* FullCalendar overrides */
+  .fc {
+    height: 100%;
+    font-family: var(--font-body) !important;
+  }
+
+  .fc-theme-standard td, .fc-theme-standard th {
+    border-color: var(--border) !important;
+  }
+
+  .fc-theme-standard .fc-scrollgrid { border-color: var(--border) !important; }
+
+  .fc .fc-col-header-cell-cushion {
+    color: var(--text2) !important;
+    font-family: var(--font-head) !important;
+    font-weight: 600 !important;
+    font-size: 11px !important;
+    letter-spacing: 0.5px !important;
+    text-transform: uppercase !important;
+    text-decoration: none !important;
+  }
+
+  .fc .fc-daygrid-day {
+    background: var(--surface) !important;
+    transition: background .15s;
+  }
+
+  .fc .fc-daygrid-day:hover { background: var(--surface2) !important; }
+
+  .fc .fc-daygrid-day.fc-day-today { background: var(--surface2) !important; }
+
+  .fc .fc-daygrid-day-number {
+    color: var(--text2) !important;
+    text-decoration: none !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+  }
+
+  .fc .fc-day-today .fc-daygrid-day-number {
+    background: var(--accent) !important;
+    color: #fff !important;
+    border-radius: 50%;
+    width: 26px;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 4px;
+    font-size: 12px !important;
+  }
+
+  .fc .fc-event {
+    border: none !important;
+    border-radius: 6px !important;
+    font-family: var(--font-body) !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    padding: 2px 6px !important;
+    cursor: pointer !important;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.3) !important;
+    transition: transform .1s, box-shadow .1s !important;
+  }
+
+  .fc .fc-event:hover {
+    transform: translateY(-1px) !important;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.4) !important;
+  }
+
+  .fc .fc-toolbar { display: none !important; }
+
+  .fc .fc-daygrid-more-link {
+    color: var(--accent) !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+  }
+
+  .fc .fc-list-event:hover td { background: var(--surface2) !important; }
+  .fc .fc-list-table td { border-color: var(--border) !important; }
+  .fc .fc-list-day-cushion { background: var(--surface2) !important; }
+  .fc .fc-list-day-text, .fc .fc-list-day-side-text {
+    color: var(--text) !important;
+    text-decoration: none !important;
+    font-family: var(--font-head) !important;
+    font-weight: 600 !important;
+  }
+  .fc .fc-list-event-title { color: var(--text) !important; }
+  .fc .fc-list-event-time { color: var(--text2) !important; }
+  .fc-list-empty { color: var(--text3) !important; }
+  .fc-list-empty-cushion { color: var(--text3) !important; }
+
+  .fc .fc-timegrid-slot { background: var(--surface) !important; border-color: var(--border) !important; }
+  .fc .fc-timegrid-axis { color: var(--text3) !important; font-size: 11px !important; }
+  .fc .fc-timegrid-col { background: var(--surface) !important; }
+  .fc .fc-timegrid-now-indicator-line { border-color: var(--accent) !important; }
+  .fc .fc-timegrid-now-indicator-arrow { border-top-color: var(--accent) !important; border-bottom-color: transparent !important; }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(4px);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .25s;
+    padding: 16px;
+  }
+
+  .modal-overlay.open {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 520px;
+    box-shadow: var(--shadow-lg);
+    transform: scale(0.95) translateY(10px);
+    transition: transform .25s;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+
+  .modal-overlay.open .modal {
+    transform: scale(1) translateY(0);
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 24px 0;
+  }
+
+  .modal-title {
+    font-family: var(--font-head);
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .modal-close {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    border-radius: 8px;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 16px;
+    transition: all .2s;
+    line-height: 1;
+  }
+
+  .modal-close:hover { background: var(--surface3); color: var(--text); }
+
+  .modal-body { padding: 20px 24px 24px; }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .form-group {
+    margin-bottom: 14px;
+  }
+
+  .form-group.full { grid-column: 1 / -1; }
+
+  .form-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 6px;
+  }
+
+  .form-input, .form-select, .form-textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 13px;
+    padding: 9px 12px;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+
+  .form-input::placeholder, .form-textarea::placeholder { color: var(--text3); }
+
+  .form-select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%235a5f78' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 32px;
+    cursor: pointer;
+  }
+
+  .form-textarea {
+    resize: vertical;
+    min-height: 80px;
+    line-height: 1.5;
+  }
+
+  /* Color picker */
+  .color-picker-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .color-chip {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: transform .15s, border-color .15s;
+    flex-shrink: 0;
+  }
+
+  .color-chip:hover { transform: scale(1.15); }
+  .color-chip.selected { border-color: #fff; transform: scale(1.1); }
+
+  .modal-footer {
+    display: flex;
+    gap: 10px;
+    padding-top: 4px;
+  }
+
+  .btn-cancel {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 10px;
+    cursor: pointer;
+    transition: all .2s;
+  }
+
+  .btn-cancel:hover { border-color: var(--border2); color: var(--text); }
+
+  .btn-save {
+    flex: 2;
+    background: var(--accent);
+    border: none;
+    color: #fff;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-head);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 10px;
+    cursor: pointer;
+    transition: all .2s;
+    box-shadow: 0 2px 12px rgba(79,142,255,0.3);
+  }
+
+  .btn-save:hover { background: #6fa3ff; }
+
+  .btn-delete {
+    background: rgba(224,92,110,0.15);
+    border: 1px solid rgba(224,92,110,0.3);
+    color: var(--danger);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 10px 14px;
+    cursor: pointer;
+    transition: all .2s;
+  }
+
+  .btn-delete:hover { background: rgba(224,92,110,0.25); border-color: var(--danger); }
+
+  /* Status badge */
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  /* Toast notifications */
+  .toast-container {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 2000;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+  }
+
+  .toast {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    animation: toastIn .3s ease;
+    min-width: 220px;
+  }
+
+  .toast.success { border-left: 3px solid var(--success); }
+  .toast.error { border-left: 3px solid var(--danger); }
+
+  @keyframes toastIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+
+  @keyframes toastOut {
+    from { transform: translateX(0); opacity: 1; }
+    to { transform: translateX(100%); opacity: 0; }
+  }
+
+  /* Firebase placeholder */
+  .fb-placeholder {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    z-index: 5000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 16px;
+    padding: 24px;
+    text-align: center;
+  }
+
+  .fb-placeholder.hidden { display: none; }
+
+  .fb-icon {
+    font-size: 48px;
+    margin-bottom: 8px;
+  }
+
+  .fb-title {
+    font-family: var(--font-head);
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  .fb-sub {
+    color: var(--text2);
+    font-size: 14px;
+    max-width: 400px;
+    line-height: 1.6;
+  }
+
+  .fb-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    text-align: left;
+    max-width: 440px;
+    width: 100%;
+    font-size: 13px;
+    color: var(--text2);
+    line-height: 1.8;
+  }
+
+  .fb-box code {
+    background: var(--surface2);
+    border-radius: 4px;
+    padding: 1px 6px;
+    color: var(--accent);
+    font-size: 12px;
+  }
+
+  .fb-box a {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 600;
+  }
+
+  .btn-demo {
+    background: var(--success);
+    border: none;
+    color: #fff;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-head);
+    font-size: 14px;
+    font-weight: 700;
+    padding: 12px 28px;
+    cursor: pointer;
+    transition: all .2s;
+    box-shadow: 0 2px 12px rgba(62,207,142,0.35);
+    margin-top: 4px;
+  }
+
+  .btn-demo:hover { background: #4de0a0; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 768px) {
+    :root { --sidebar-w: 100%; }
+
+    .sidebar {
+      position: fixed;
+      inset: var(--header-h) 0 0 0;
+      z-index: 200;
+      transform: translateX(-100%);
+      width: 280px;
+      border-right: 1px solid var(--border);
+    }
+
+    .sidebar.open { transform: translateX(0); box-shadow: var(--shadow-lg); }
+
+    .menu-toggle { display: block; }
+    .search-wrap { width: 160px; }
+
+    .cal-toolbar { flex-wrap: wrap; gap: 8px; }
+    .cal-title { min-width: 0; font-size: 15px; }
+
+    #fc-container { padding: 8px; }
+
+    .form-row { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 480px) {
+    .search-wrap { display: none; }
+    .view-btn { padding: 7px 10px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Firebase not configured overlay -->
+<div class="fb-placeholder" id="fb-placeholder">
+  <div class="fb-icon">🔥</div>
+  <div class="fb-title">Conectar Firebase</div>
+  <div class="fb-sub">Para guardar eventos en la nube necesitás configurar tu base de datos gratuita de Firebase. Seguí los pasos o usá el modo demo sin persistencia.</div>
+  <div class="fb-box">
+    <strong style="color:var(--text)">Cómo configurarlo (5 minutos):</strong><br>
+    1. Entrá a <a href="https://console.firebase.google.com" target="_blank">console.firebase.google.com</a><br>
+    2. Creá un proyecto → <code>Firestore Database</code> → modo Test<br>
+    3. Configuración ⚙️ → <code>Agregar app web</code><br>
+    4. Copiá el objeto <code>firebaseConfig</code><br>
+    5. Reemplazalo en el código (línea ~47) y subí a GitHub Pages
+  </div>
+  <button class="btn-demo" onclick="startDemo()">▶ Usar en modo demo (sin guardar)</button>
+</div>
+
+<!-- HEADER -->
+<header class="app-header">
+  <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Menú">☰</button>
+  <div class="logo"><div class="logo-dot"></div>Agenda Pro</div>
+  <div class="header-spacer"></div>
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="search-input" placeholder="Buscar evento...">
+  </div>
+  <button class="btn-new" onclick="openModal()">+ Nuevo Evento</button>
+</header>
+
+<div class="app-body">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+
+    <!-- Mini calendar -->
+    <div class="sidebar-section">
+      <div class="sidebar-label">Navegación</div>
+      <div id="mini-cal">
+        <div class="mini-cal-header">
+          <button class="mini-cal-nav" onclick="miniCalNav(-1)">‹</button>
+          <span class="mini-cal-month" id="mini-month-label"></span>
+          <button class="mini-cal-nav" onclick="miniCalNav(1)">›</button>
+        </div>
+        <div class="mini-grid" id="mini-grid"></div>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="sidebar-section">
+      <div class="sidebar-label">Filtros</div>
+      <div class="filter-group">
+        <div class="filter-title">Cliente</div>
+        <select class="filter-select" id="filter-cliente" onchange="applyFilters()">
+          <option value="">Todos</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <div class="filter-title">Tipo</div>
+        <select class="filter-select" id="filter-tipo" onchange="applyFilters()">
+          <option value="">Todos</option>
+          <option value="reunion">Reunión</option>
+          <option value="demo">Demo</option>
+          <option value="entrega">Entrega</option>
+          <option value="llamada">Llamada</option>
+          <option value="otro">Otro</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <div class="filter-title">Estado</div>
+        <select class="filter-select" id="filter-estado" onchange="applyFilters()">
+          <option value="">Todos</option>
+          <option value="pendiente">Pendiente</option>
+          <option value="confirmado">Confirmado</option>
+          <option value="realizado">Realizado</option>
+          <option value="cancelado">Cancelado</option>
+        </select>
+      </div>
+      <button class="btn-clear-filters" onclick="clearFilters()">✕ Limpiar filtros</button>
+    </div>
+
+    <!-- Legend -->
+    <div class="sidebar-section">
+      <div class="sidebar-label">Tipos</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#4f8eff"></div><span class="legend-label">Reunión</span></div>
+      <div class="legend-item"><div class="legend-dot" style="background:#7b5ea7"></div><span class="legend-label">Demo</span></div>
+      <div class="legend-item"><div class="legend-dot" style="background:#3ecf8e"></div><span class="legend-label">Entrega</span></div>
+      <div class="legend-item"><div class="legend-dot" style="background:#f5a623"></div><span class="legend-label">Llamada</span></div>
+      <div class="legend-item"><div class="legend-dot" style="background:#e05c6e"></div><span class="legend-label">Otro</span></div>
+    </div>
+
+    <!-- Stats -->
+    <div class="sidebar-section" style="border-bottom:none">
+      <div class="sidebar-label">Este mes</div>
+      <div class="stat-row"><span class="stat-label">Total eventos</span><span class="stat-val" id="stat-total">0</span></div>
+      <div class="stat-row"><span class="stat-label">Pendientes</span><span class="stat-val" id="stat-pendientes" style="color:var(--warning)">0</span></div>
+      <div class="stat-row"><span class="stat-label">Confirmados</span><span class="stat-val" id="stat-confirmados" style="color:var(--success)">0</span></div>
+      <div class="stat-row"><span class="stat-label">Realizados</span><span class="stat-val" id="stat-realizados" style="color:var(--accent)">0</span></div>
+    </div>
+
+  </aside>
+
+  <!-- CALENDAR AREA -->
+  <main class="cal-wrap">
+    <div class="cal-toolbar">
+      <button class="cal-nav-btn" onclick="calNav(-1)">‹</button>
+      <button class="btn-today" onclick="calToday()">Hoy</button>
+      <button class="cal-nav-btn" onclick="calNav(1)">›</button>
+      <span class="cal-title" id="cal-title"></span>
+      <div class="cal-toolbar-spacer"></div>
+      <div class="view-switcher">
+        <button class="view-btn active" data-view="dayGridMonth" onclick="setView('dayGridMonth', this)">Mes</button>
+        <button class="view-btn" data-view="timeGridWeek" onclick="setView('timeGridWeek', this)">Semana</button>
+        <button class="view-btn" data-view="timeGridDay" onclick="setView('timeGridDay', this)">Día</button>
+        <button class="view-btn" data-view="listMonth" onclick="setView('listMonth', this)">Lista</button>
+      </div>
+    </div>
+    <div id="fc-container">
+      <div id="calendar"></div>
+    </div>
+  </main>
+
+</div>
+
+<!-- EVENT MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="onOverlayClick(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Nuevo Evento</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="ev-id">
+
+      <div class="form-group">
+        <label class="form-label">Título *</label>
+        <input type="text" class="form-input" id="ev-titulo" placeholder="Ej: Reunión inicial con cliente">
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Cliente</label>
+          <input type="text" class="form-input" id="ev-cliente" placeholder="Nombre del cliente">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tipo</label>
+          <select class="form-select" id="ev-tipo" onchange="onTipoChange()">
+            <option value="reunion">Reunión</option>
+            <option value="demo">Demo</option>
+            <option value="entrega">Entrega</option>
+            <option value="llamada">Llamada</option>
+            <option value="otro">Otro</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Fecha inicio *</label>
+          <input type="datetime-local" class="form-input" id="ev-inicio">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Fecha fin</label>
+          <input type="datetime-local" class="form-input" id="ev-fin">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Estado</label>
+          <select class="form-select" id="ev-estado">
+            <option value="pendiente">⏳ Pendiente</option>
+            <option value="confirmado">✅ Confirmado</option>
+            <option value="realizado">✔ Realizado</option>
+            <option value="cancelado">✕ Cancelado</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Color</label>
+          <div class="color-picker-row" id="color-picker">
+            <div class="color-chip selected" style="background:#4f8eff" data-color="#4f8eff" onclick="selectColor(this)"></div>
+            <div class="color-chip" style="background:#7b5ea7" data-color="#7b5ea7" onclick="selectColor(this)"></div>
+            <div class="color-chip" style="background:#3ecf8e" data-color="#3ecf8e" onclick="selectColor(this)"></div>
+            <div class="color-chip" style="background:#f5a623" data-color="#f5a623" onclick="selectColor(this)"></div>
+            <div class="color-chip" style="background:#e05c6e" data-color="#e05c6e" onclick="selectColor(this)"></div>
+            <div class="color-chip" style="background:#00c2e0" data-color="#00c2e0" onclick="selectColor(this)"></div>
+            <div class="color-chip" style="background:#ff7b54" data-color="#ff7b54" onclick="selectColor(this)"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Descripción / Notas</label>
+        <textarea class="form-textarea" id="ev-descripcion" placeholder="Detalles del evento..."></textarea>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-delete" id="btn-delete" onclick="deleteEvento()" style="display:none">🗑 Eliminar</button>
+        <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+        <button class="btn-save" onclick="saveEvento()">💾 Guardar Evento</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+// ═══════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════
+let calendar = null;
+let allEvents = [];          // raw event objects from DB/demo
+let filteredEvents = [];
+let demoMode = false;
+let selectedColor = '#4f8eff';
+let miniCalDate = new Date();
+
+const TIPO_COLORS = {
+  reunion: '#4f8eff',
+  demo: '#7b5ea7',
+  entrega: '#3ecf8e',
+  llamada: '#f5a623',
+  otro: '#e05c6e'
+};
+
+// ═══════════════════════════════════════════════════
+// FIREBASE MODE vs DEMO MODE
+// ═══════════════════════════════════════════════════
+function checkFirebase() {
+  if (window._fbReady) {
+    hideFBPlaceholder();
+    initApp(true);
+  } else {
+    window.addEventListener('firebase-ready', () => {
+      hideFBPlaceholder();
+      initApp(true);
+    });
+    // If Firebase config is placeholder, show screen
+    setTimeout(() => {
+      if (!window._fbReady) {
+        // still not ready → placeholder config
+        document.getElementById('fb-placeholder').classList.remove('hidden');
+      }
+    }, 2000);
+  }
+}
+
+function hideFBPlaceholder() {
+  document.getElementById('fb-placeholder').classList.add('hidden');
+}
+
+function startDemo() {
+  demoMode = true;
+  hideFBPlaceholder();
+  // Seed some demo events
+  const now = new Date();
+  const y = now.getFullYear(), m = now.getMonth();
+  allEvents = [
+    makeDemo('Reunión inicial El Milagro', 'El Milagro', 'reunion', '#4f8eff', 'confirmado', new Date(y,m,now.getDate(),10,0), new Date(y,m,now.getDate(),11,0), 'Primera reunión con el cliente de supermercados.'),
+    makeDemo('Demo sistema Martel', 'Martel', 'demo', '#7b5ea7', 'pendiente', new Date(y,m,now.getDate()+2,14,0), new Date(y,m,now.getDate()+2,15,30), 'Presentación del prototipo de lector de facturas.'),
+    makeDemo('Entrega GEOMIX v1', 'GEOMIX', 'entrega', '#3ecf8e', 'realizado', new Date(y,m,now.getDate()-3,9,0), new Date(y,m,now.getDate()-3,10,0), 'Entrega de primer módulo.'),
+    makeDemo('Llamada de seguimiento', 'Martel', 'llamada', '#f5a623', 'pendiente', new Date(y,m,now.getDate()+1,16,0), new Date(y,m,now.getDate()+1,16,30), ''),
+    makeDemo('Reunión Grupo Gemba', 'Interno', 'reunion', '#4f8eff', 'confirmado', new Date(y,m,now.getDate()+5,10,0), new Date(y,m,now.getDate()+5,12,0), 'Revisión de proyectos activos.'),
+  ];
+  initApp(false);
+}
+
+function makeDemo(titulo, cliente, tipo, color, estado, inicio, fin, desc) {
+  return { id: 'demo_' + Math.random().toString(36).substr(2,8), titulo, cliente, tipo, color, estado, fecha_inicio: inicio.toISOString(), fecha_fin: fin.toISOString(), descripcion: desc };
+}
+
+// ═══════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════
+function initApp(withFirebase) {
+  buildCalendar();
+  buildMiniCal();
+  if (withFirebase && window._fbOps) {
+    listenFirestore();
+  } else {
+    filteredEvents = [...allEvents];
+    refreshCalendar();
+    updateStats();
+    updateClientFilter();
+  }
+  setupSearch();
+}
+
+function buildCalendar() {
+  const el = document.getElementById('calendar');
+  calendar = new FullCalendar.Calendar(el, {
+    locale: 'es',
+    firstDay: 0,
+    initialView: 'dayGridMonth',
+    headerToolbar: false,
+    height: '100%',
+    editable: true,
+    selectable: true,
+    selectMirror: true,
+    dayMaxEvents: 3,
+    nowIndicator: true,
+    eventTimeFormat: { hour: '2-digit', minute: '2-digit', meridiem: false },
+    events: [],
+    dateClick(info) {
+      openModal(null, info.dateStr);
+    },
+    eventClick(info) {
+      const ev = allEvents.find(e => e.id === info.event.id);
+      if (ev) openModal(ev);
+    },
+    eventDrop(info) {
+      const ev = allEvents.find(e => e.id === info.event.id);
+      if (!ev) return;
+      ev.fecha_inicio = info.event.startStr;
+      ev.fecha_fin = info.event.endStr || info.event.startStr;
+      persistUpdate(ev);
+      toast('Evento movido', 'success');
+    },
+    eventResize(info) {
+      const ev = allEvents.find(e => e.id === info.event.id);
+      if (!ev) return;
+      ev.fecha_inicio = info.event.startStr;
+      ev.fecha_fin = info.event.endStr || info.event.startStr;
+      persistUpdate(ev);
+    },
+    datesSet(info) {
+      updateTitle(info.view);
+    }
+  });
+  calendar.render();
+}
+
+// ═══════════════════════════════════════════════════
+// FIRESTORE
+// ═══════════════════════════════════════════════════
+function listenFirestore() {
+  const { onSnapshot, query, orderBy } = window._fbOps;
+  const q = query(window._colRef, orderBy('fecha_inicio', 'asc'));
+  onSnapshot(q, (snap) => {
+    allEvents = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    applyFilters();
+    updateStats();
+    updateClientFilter();
+  }, (err) => {
+    console.warn('Firestore error:', err);
+    toast('Error al leer la base de datos', 'error');
+  });
+}
+
+async function persistSave(ev) {
+  if (demoMode) { allEvents.push(ev); applyFilters(); updateStats(); updateClientFilter(); return; }
+  if (!window._fbReady) return;
+  const { addDoc } = window._fbOps;
+  const { id, ...data } = ev;
+  try {
+    const ref = await addDoc(window._colRef, data);
+    ev.id = ref.id;
+    toast('Evento guardado ✓', 'success');
+  } catch(e) { toast('Error al guardar', 'error'); }
+}
+
+async function persistUpdate(ev) {
+  if (demoMode) { applyFilters(); return; }
+  if (!window._fbReady) return;
+  const { updateDoc, doc } = window._fbOps;
+  const { id, ...data } = ev;
+  try {
+    await updateDoc(doc(window._db, 'eventos', id), data);
+    toast('Evento actualizado ✓', 'success');
+  } catch(e) { toast('Error al actualizar', 'error'); }
+}
+
+async function persistDelete(id) {
+  const idx = allEvents.findIndex(e => e.id === id);
+  if (idx !== -1) allEvents.splice(idx, 1);
+  if (demoMode) { applyFilters(); updateStats(); updateClientFilter(); return; }
+  if (!window._fbReady) return;
+  const { deleteDoc, doc } = window._fbOps;
+  try {
+    await deleteDoc(doc(window._db, 'eventos', id));
+    toast('Evento eliminado', 'success');
+  } catch(e) { toast('Error al eliminar', 'error'); }
+}
+
+// ═══════════════════════════════════════════════════
+// CALENDAR CONTROL
+// ═══════════════════════════════════════════════════
+function updateTitle(view) {
+  if (!view) return;
+  const el = document.getElementById('cal-title');
+  const MONTHS = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  const s = view.currentStart;
+  if (view.type === 'dayGridMonth') {
+    el.textContent = MONTHS[s.getMonth()] + ' ' + s.getFullYear();
+  } else if (view.type === 'timeGridWeek') {
+    const e = new Date(view.currentEnd); e.setDate(e.getDate()-1);
+    el.textContent = `${s.getDate()} – ${e.getDate()} ${MONTHS[e.getMonth()]} ${e.getFullYear()}`;
+  } else if (view.type === 'timeGridDay') {
+    const days = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+    el.textContent = `${days[s.getDay()]} ${s.getDate()} ${MONTHS[s.getMonth()]}`;
+  } else {
+    el.textContent = MONTHS[s.getMonth()] + ' ' + s.getFullYear();
+  }
+}
+
+function calNav(dir) { dir > 0 ? calendar.next() : calendar.prev(); updateMiniCalFromMain(); }
+function calToday() { calendar.today(); updateMiniCalFromMain(); }
+
+function setView(view, btn) {
+  calendar.changeView(view);
+  document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function refreshCalendar() {
+  if (!calendar) return;
+  calendar.removeAllEvents();
+  filteredEvents.forEach(ev => {
+    calendar.addEvent({
+      id: ev.id,
+      title: ev.titulo + (ev.cliente ? ` · ${ev.cliente}` : ''),
+      start: ev.fecha_inicio,
+      end: ev.fecha_fin || ev.fecha_inicio,
+      backgroundColor: ev.color || '#4f8eff',
+      borderColor: ev.color || '#4f8eff',
+      extendedProps: ev
+    });
+  });
+  updateTitle(calendar.view);
+  buildMiniCalGrid();
+}
+
+// ═══════════════════════════════════════════════════
+// FILTERS
+// ═══════════════════════════════════════════════════
+function applyFilters() {
+  const cliente = document.getElementById('filter-cliente').value;
+  const tipo = document.getElementById('filter-tipo').value;
+  const estado = document.getElementById('filter-estado').value;
+  const search = (document.getElementById('search-input').value || '').toLowerCase().trim();
+
+  filteredEvents = allEvents.filter(ev => {
+    if (cliente && ev.cliente !== cliente) return false;
+    if (tipo && ev.tipo !== tipo) return false;
+    if (estado && ev.estado !== estado) return false;
+    if (search) {
+      const hay = [ev.titulo, ev.cliente, ev.descripcion, ev.tipo].join(' ').toLowerCase();
+      if (!hay.includes(search)) return false;
+    }
+    return true;
+  });
+
+  refreshCalendar();
+}
+
+function clearFilters() {
+  document.getElementById('filter-cliente').value = '';
+  document.getElementById('filter-tipo').value = '';
+  document.getElementById('filter-estado').value = '';
+  document.getElementById('search-input').value = '';
+  applyFilters();
+}
+
+function updateClientFilter() {
+  const sel = document.getElementById('filter-cliente');
+  const current = sel.value;
+  const clients = [...new Set(allEvents.map(e => e.cliente).filter(Boolean))].sort();
+  sel.innerHTML = '<option value="">Todos</option>';
+  clients.forEach(c => {
+    const o = document.createElement('option');
+    o.value = c; o.textContent = c;
+    if (c === current) o.selected = true;
+    sel.appendChild(o);
+  });
+}
+
+function setupSearch() {
+  let t;
+  document.getElementById('search-input').addEventListener('input', () => {
+    clearTimeout(t);
+    t = setTimeout(applyFilters, 250);
+  });
+}
+
+// ═══════════════════════════════════════════════════
+// STATS
+// ═══════════════════════════════════════════════════
+function updateStats() {
+  const now = new Date();
+  const m = now.getMonth(), y = now.getFullYear();
+  const thisMonth = allEvents.filter(ev => {
+    const d = new Date(ev.fecha_inicio);
+    return d.getMonth() === m && d.getFullYear() === y;
+  });
+  document.getElementById('stat-total').textContent = thisMonth.length;
+  document.getElementById('stat-pendientes').textContent = thisMonth.filter(e => e.estado === 'pendiente').length;
+  document.getElementById('stat-confirmados').textContent = thisMonth.filter(e => e.estado === 'confirmado').length;
+  document.getElementById('stat-realizados').textContent = thisMonth.filter(e => e.estado === 'realizado').length;
+}
+
+// ═══════════════════════════════════════════════════
+// MINI CALENDAR
+// ═══════════════════════════════════════════════════
+function buildMiniCal() { renderMiniCal(); }
+
+function miniCalNav(dir) {
+  miniCalDate = new Date(miniCalDate.getFullYear(), miniCalDate.getMonth() + dir, 1);
+  renderMiniCal();
+}
+
+function updateMiniCalFromMain() {
+  if (!calendar) return;
+  miniCalDate = new Date(calendar.view.currentStart);
+  renderMiniCal();
+}
+
+function renderMiniCal() {
+  const MONTHS = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  const DAYS = ['D','L','M','X','J','V','S'];
+  document.getElementById('mini-month-label').textContent = `${MONTHS[miniCalDate.getMonth()]} ${miniCalDate.getFullYear()}`;
+  buildMiniCalGrid();
+}
+
+function buildMiniCalGrid() {
+  const grid = document.getElementById('mini-grid');
+  const DAYS = ['D','L','M','X','J','V','S'];
+  const today = new Date();
+  const y = miniCalDate.getFullYear(), m = miniCalDate.getMonth();
+  const firstDay = new Date(y, m, 1).getDay();
+  const daysInMonth = new Date(y, m+1, 0).getDate();
+
+  // Event dates for dots
+  const eventDates = new Set(allEvents.map(ev => {
+    const d = new Date(ev.fecha_inicio);
+    return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  }));
+
+  let html = DAYS.map(d => `<div class="day-name">${d}</div>`).join('');
+
+  // Padding
+  for (let i = 0; i < firstDay; i++) {
+    const pd = new Date(y, m, -firstDay + i + 1);
+    html += `<div class="day-num other-month">${pd.getDate()}</div>`;
+  }
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const isToday = today.getDate() === d && today.getMonth() === m && today.getFullYear() === y;
+    const hasEv = eventDates.has(`${y}-${m}-${d}`);
+    const cls = [isToday ? 'today' : '', hasEv ? 'has-events' : ''].filter(Boolean).join(' ');
+    const dateStr = `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    html += `<div class="day-num ${cls}" onclick="goToDate('${dateStr}')">${d}</div>`;
+  }
+
+  grid.innerHTML = html;
+}
+
+function goToDate(dateStr) {
+  calendar.gotoDate(dateStr);
+  updateTitle(calendar.view);
+}
+
+// ═══════════════════════════════════════════════════
+// MODAL
+// ═══════════════════════════════════════════════════
+function openModal(ev = null, dateStr = null) {
+  const overlay = document.getElementById('modal-overlay');
+  const isEdit = !!ev;
+
+  document.getElementById('modal-title').textContent = isEdit ? 'Editar Evento' : 'Nuevo Evento';
+  document.getElementById('btn-delete').style.display = isEdit ? 'block' : 'none';
+
+  // Reset
+  document.getElementById('ev-id').value = ev?.id || '';
+  document.getElementById('ev-titulo').value = ev?.titulo || '';
+  document.getElementById('ev-cliente').value = ev?.cliente || '';
+  document.getElementById('ev-tipo').value = ev?.tipo || 'reunion';
+  document.getElementById('ev-estado').value = ev?.estado || 'pendiente';
+  document.getElementById('ev-descripcion').value = ev?.descripcion || '';
+
+  // Dates
+  if (ev?.fecha_inicio) {
+    document.getElementById('ev-inicio').value = toLocalInput(ev.fecha_inicio);
+  } else if (dateStr) {
+    document.getElementById('ev-inicio').value = dateStr + 'T09:00';
+  } else {
+    const n = new Date(); n.setMinutes(0,0,0);
+    document.getElementById('ev-inicio').value = toLocalInput(n.toISOString());
+  }
+
+  if (ev?.fecha_fin) {
+    document.getElementById('ev-fin').value = toLocalInput(ev.fecha_fin);
+  } else {
+    const start = new Date(document.getElementById('ev-inicio').value);
+    start.setHours(start.getHours() + 1);
+    document.getElementById('ev-fin').value = toLocalInput(start.toISOString());
+  }
+
+  // Color
+  const color = ev?.color || TIPO_COLORS[ev?.tipo] || '#4f8eff';
+  selectedColor = color;
+  document.querySelectorAll('.color-chip').forEach(c => {
+    c.classList.toggle('selected', c.dataset.color === color);
+  });
+
+  overlay.classList.add('open');
+  setTimeout(() => document.getElementById('ev-titulo').focus(), 150);
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+
+function onOverlayClick(e) {
+  if (e.target === document.getElementById('modal-overlay')) closeModal();
+}
+
+function selectColor(chip) {
+  document.querySelectorAll('.color-chip').forEach(c => c.classList.remove('selected'));
+  chip.classList.add('selected');
+  selectedColor = chip.dataset.color;
+}
+
+function onTipoChange() {
+  const tipo = document.getElementById('ev-tipo').value;
+  const auto = TIPO_COLORS[tipo];
+  if (auto) {
+    selectedColor = auto;
+    document.querySelectorAll('.color-chip').forEach(c => {
+      c.classList.toggle('selected', c.dataset.color === auto);
+    });
+  }
+}
+
+async function saveEvento() {
+  const titulo = document.getElementById('ev-titulo').value.trim();
+  if (!titulo) { toast('El título es requerido', 'error'); document.getElementById('ev-titulo').focus(); return; }
+
+  const inicio = document.getElementById('ev-inicio').value;
+  if (!inicio) { toast('La fecha de inicio es requerida', 'error'); return; }
+
+  const ev = {
+    id: document.getElementById('ev-id').value || null,
+    titulo,
+    cliente: document.getElementById('ev-cliente').value.trim(),
+    tipo: document.getElementById('ev-tipo').value,
+    estado: document.getElementById('ev-estado').value,
+    descripcion: document.getElementById('ev-descripcion').value.trim(),
+    fecha_inicio: new Date(inicio).toISOString(),
+    fecha_fin: document.getElementById('ev-fin').value ? new Date(document.getElementById('ev-fin').value).toISOString() : new Date(inicio).toISOString(),
+    color: selectedColor
+  };
+
+  if (ev.id) {
+    // Update
+    const idx = allEvents.findIndex(e => e.id === ev.id);
+    if (idx !== -1) allEvents[idx] = ev;
+    await persistUpdate(ev);
+  } else {
+    ev.id = 'local_' + Date.now();
+    await persistSave(ev);
+  }
+
+  if (demoMode) { applyFilters(); updateStats(); updateClientFilter(); }
+  closeModal();
+}
+
+async function deleteEvento() {
+  const id = document.getElementById('ev-id').value;
+  if (!id) return;
+  if (!confirm('¿Eliminar este evento?')) return;
+  await persistDelete(id);
+  if (demoMode) { applyFilters(); updateStats(); updateClientFilter(); }
+  closeModal();
+}
+
+// ═══════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════
+function toLocalInput(iso) {
+  const d = new Date(iso);
+  const pad = n => String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+function toast(msg, type = 'success') {
+  const c = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = type === 'success' ? '✓ ' + msg : '✕ ' + msg;
+  c.appendChild(t);
+  setTimeout(() => {
+    t.style.animation = 'toastOut .3s ease forwards';
+    setTimeout(() => t.remove(), 300);
+  }, 3000);
+}
+
+// ═══════════════════════════════════════════════════
+// KEYBOARD
+// ═══════════════════════════════════════════════════
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+  if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+    e.preventDefault();
+    document.getElementById('search-input').focus();
+  }
+});
+
+// ═══════════════════════════════════════════════════
+// START
+// ═══════════════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', checkFirebase);
+</script>
+</body>
+</html>
